@@ -11,7 +11,9 @@ import {
   collection,
   deleteDoc,
   doc,
+  getCountFromServer,
   getDoc,
+  increment,
   limit,
   onSnapshot,
   orderBy,
@@ -108,6 +110,7 @@ function MainApp() {
 
   // Community data from Firestore when signed in
   const [liveMembers, setLiveMembers] = useState<UserProfile[]>([]);
+  const [totalMemberCount, setTotalMemberCount] = useState<number | null>(null);
   const [liveMessages, setLiveMessages] = useState<ChatMessage[]>([]);
   const [liveWishes, setLiveWishes] = useState<WishNote[]>([]);
   const [liveScores, setLiveScores] = useState<GameScoreRecord[]>([]);
@@ -128,6 +131,19 @@ function MainApp() {
 
   useEffect(() => {
     void testFirestoreConnection();
+    void (async () => {
+      try {
+        const statsSnap = await getDoc(doc(db, 'stats', 'community'));
+        if (statsSnap.exists()) {
+          const val = Number(statsSnap.data().totalMembers);
+          if (Number.isFinite(val) && val >= 0) {
+            setTotalMemberCount(val);
+          }
+        }
+      } catch {
+        // Leave null if stats doc is not initialized yet or unreachable
+      }
+    })();
     const unsub = onAuthStateChanged(auth, (user) => {
       setFirebaseUser(user);
       setAuthReady(true);
@@ -154,7 +170,8 @@ function MainApp() {
       const privateRef = doc(db, 'privateProfiles', uid);
       try {
         const snap = await getDoc(publicRef);
-        if (!snap.exists()) {
+        const isNewRegistration = !snap.exists();
+        if (isNewRegistration) {
           const initial: UserProfile = {
             uid,
             displayName: (firebaseUser.displayName || 'New Year Guest').slice(0, 60),
@@ -194,6 +211,37 @@ function MainApp() {
           }
         }
         signedInViaButtonRef.current = false;
+
+        // Sync public aggregate member count so home screen shows accurate count
+        try {
+          const statsRef = doc(db, 'stats', 'community');
+          const statsSnap = await getDoc(statsRef);
+          const countSnap = await getCountFromServer(
+            query(collection(db, 'profiles'), where('isPublic', '==', true))
+          );
+          const realCount = countSnap.data().count;
+
+          if (!statsSnap.exists()) {
+            await setDoc(statsRef, {
+              totalMembers: realCount,
+              updatedAt: serverTimestamp(),
+            });
+            setTotalMemberCount(realCount);
+          } else {
+            const storedCount = Number(statsSnap.data().totalMembers) || 0;
+            if (isNewRegistration && realCount > storedCount) {
+              await updateDoc(statsRef, {
+                totalMembers: increment(1),
+                updatedAt: serverTimestamp(),
+              });
+              setTotalMemberCount(Math.max(realCount, storedCount + 1));
+            } else {
+              setTotalMemberCount(Math.max(realCount, storedCount));
+            }
+          }
+        } catch {
+          // Non-fatal: UI falls back to liveMembers length
+        }
 
         const privSnap = await getDoc(privateRef);
         if (!privSnap.exists() && firebaseUser.email) {
@@ -724,7 +772,7 @@ function MainApp() {
             onSignIn={handleSignIn}
             wishes={liveWishes}
             onSubmitWish={handleSubmitWish}
-            memberCount={liveMembers.length}
+            memberCount={totalMemberCount ?? (firebaseUser ? liveMembers.length : null)}
             messageCount={liveMessages.length}
             unlockedCount={achievementSummary.unlockedIds.length}
             totalAchievements={ACHIEVEMENT_DEFS.length}

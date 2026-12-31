@@ -318,6 +318,21 @@
         "visibility",
         "createdAt"
       ]
+    },
+    "CommunityStats": {
+      "title": "Community Stats",
+      "description": "Public aggregate count of registered members (contains zero PII).",
+      "type": "object",
+      "properties": {
+        "totalMembers": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["totalMembers", "updatedAt"]
     }
   },
   "firestore": {
@@ -348,6 +363,10 @@
     "/gameScores/{scoreId}": {
       "schema": { "$ref": "#/entities/GameScore" },
       "description": "Global leaderboard scores for interactive holiday games."
+    },
+    "/stats/community": {
+      "schema": { "$ref": "#/entities/CommunityStats" },
+      "description": "Public aggregate counter document storing total registered members."
     }
   }
 }

@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { Snowflake, Send } from 'lucide-react';
+import { Send, Snowflake, Users } from 'lucide-react';
 import { HERO_IMAGE, WISH_THEME_LABELS } from '../data/catalog';
 import { NavSection, WishNote, WishTheme } from '../types';
 import { formatRelativeTime, getNewYearCountdown, padTwo } from '../utils/countdown';
@@ -12,7 +12,7 @@ interface LoungeViewProps {
   onSignIn: () => void;
   wishes: WishNote[];
   onSubmitWish: (text: string, theme: WishTheme) => Promise<void>;
-  memberCount: number;
+  memberCount: number | null;
   messageCount: number;
   unlockedCount: number;
   totalAchievements: number;
@@ -28,6 +28,7 @@ export function LoungeView({
   onSignIn,
   wishes,
   onSubmitWish,
+  memberCount,
 }: LoungeViewProps) {
   const [countdown, setCountdown] = useState(() => getNewYearCountdown(new Date()));
   const [heroError, setHeroError] = useState(false);
@@ -109,7 +110,17 @@ export function LoungeView({
             </button>
           </div>
 
-          <div className="pt-2">
+          {memberCount !== null && (
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border-2 border-[#1d243b] text-xs font-semibold text-[#1d243b]">
+              <Users className="w-4 h-4 text-[#2e7d5f] shrink-0" />
+              <span>
+                <span className="font-mono-nums font-bold">{memberCount}</span>{' '}
+                {memberCount === 1 ? 'person registered' : 'people registered'}
+              </span>
+            </div>
+          )}
+
+          <div className="pt-1">
             <div className="flex items-center justify-between mb-2.5">
               <span className="text-xs font-semibold text-[#1d243b]/70">
                 {countdown.isNewYearDay

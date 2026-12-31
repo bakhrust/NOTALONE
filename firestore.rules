@@ -297,5 +297,29 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if false;
     }
+
+    // 7. Public Aggregate Community Counter (no PII)
+    function isValidCommunityStats(data) {
+      return data.keys().hasAll(['totalMembers', 'updatedAt'])
+        && data.keys().hasOnly(['totalMembers', 'updatedAt'])
+        && data.totalMembers is int
+        && data.totalMembers >= 0
+        && data.totalMembers <= 1000000
+        && data.updatedAt is timestamp;
+    }
+
+    match /stats/community {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidCommunityStats(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidCommunityStats(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().totalMembers == existing().totalMembers + 1
+        && incoming().diff(existing()).affectedKeys().hasOnly(['totalMembers', 'updatedAt']);
+      allow delete: if false;
+    }
   }
 }
