@@ -1,0 +1,6 @@
+{
+  "name": "You Are Not Alone",
+  "description": "A festive New Year's Eve community lounge where you can join live chats, play interactive holiday games, find conversation partners by shared interests, customize your profile with social links, and earn seasonal achievements.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fredoka", "DM Sans", ui-rounded, sans-serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-cream: #fdf6e7;
+  --color-paper: #f5ecd7;
+  --color-ink: #1d243b;
+  --color-berry: #d94b4b;
+  --color-mustard: #f5b83d;
+  --color-pine: #2e7d5f;
+  --color-skywash: #dceeff;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  font-family: var(--font-sans);
+  background-color: #fdf6e7;
+  color: #1d243b;
+  overflow-x: clip;
+  max-width: 100%;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Prevent iOS Safari auto-zoom on input focus (must be >= 16px) */
+input,
+textarea,
+select {
+  font-size: 16px !important;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-nums {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile comic / cartoon card & button utilities */
+.comic-card {
+  background-color: #ffffff;
+  border: 2px solid #1d243b;
+  border-radius: 18px;
+  box-shadow: 4px 4px 0px #1d243b;
+}
+
+.comic-panel {
+  background-color: #f5ecd7;
+  border: 2px solid #1d243b;
+  border-radius: 18px;
+}
+
+.comic-btn {
+  border: 2px solid #1d243b;
+  border-radius: 12px;
+  box-shadow: 3px 3px 0px #1d243b;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 120ms ease;
+}
+
+.comic-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #1d243b;
+}
+
+.comic-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #1d243b;
+}
+
+/* Gentle flat cartoon snow */
+@keyframes snowfall {
+  0% {
+    transform: translate3d(0, -24px, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.75;
+  }
+  88% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(var(--snow-drift, 16px), 105vh, 0);
+    opacity: 0;
+  }
+}
+
+.snowflake {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  border: 1.5px solid #1d243b;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: snowfall var(--snow-duration, 16s) linear infinite;
+  animation-delay: var(--snow-delay, 0s);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowflake {
+    display: none;
+  }
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Subtle scrollbars for chat */
+.salon-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.salon-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.salon-scroll::-webkit-scrollbar-thumb {
+  background: rgba(29, 36, 59, 0.2);
+  border-radius: 999px;
+}
+
+/* Card flip for Festive Memory Match */
+.memory-card-perspective {
+  perspective: 900px;
+}
+.memory-card-inner {
+  transform-style: preserve-3d;
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.memory-card-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+.memory-card-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.memory-card-back {
+  transform: rotateY(180deg);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.toast-enter {
+  animation: toast-in 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

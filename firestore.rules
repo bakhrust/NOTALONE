@@ -1,0 +1,301 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidUrlString(val) {
+      return val is string && val.size() <= 300 && (
+        val == '' ||
+        val.matches('^https://[a-zA-Z0-9._\\-/:?=&%#@+]+$')
+      );
+    }
+
+    function isValidSocialLinks(links) {
+      return links is map
+        && links.keys().hasOnly(['instagram', 'telegram', 'x', 'discord', 'tiktok', 'linkedin', 'website'])
+        && (!('instagram' in links) || isValidUrlString(links.instagram))
+        && (!('telegram' in links) || isValidUrlString(links.telegram))
+        && (!('x' in links) || isValidUrlString(links.x))
+        && (!('discord' in links) || (links.discord is string && links.discord.size() <= 80))
+        && (!('tiktok' in links) || isValidUrlString(links.tiktok))
+        && (!('linkedin' in links) || isValidUrlString(links.linkedin))
+        && (!('website' in links) || isValidUrlString(links.website));
+    }
+
+    function isValidPublicProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'photoURL', 'bio', 'city', 'mood',
+          'interests', 'socialLinks', 'points', 'messagesSent',
+          'gamesPlayed', 'wishesShared', 'matchesStarted',
+          'unlockedAchievements', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'photoURL', 'bio', 'city', 'mood',
+          'interests', 'socialLinks', 'points', 'messagesSent',
+          'gamesPlayed', 'wishesShared', 'matchesStarted',
+          'unlockedAchievements', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && data.bio is string && data.bio.size() <= 280
+        && data.city is string && data.city.size() <= 80
+        && data.mood in ['ready-to-chat', 'playing-games', 'listening-music', 'quiet-company', 'midnight-toast']
+        && data.interests is list && data.interests.size() <= 8
+        && (data.interests.size() == 0 || (data.interests[0] is string && data.interests[0].size() <= 40))
+        && isValidSocialLinks(data.socialLinks)
+        && data.points is int && data.points >= 0 && data.points <= 50000
+        && data.messagesSent is int && data.messagesSent >= 0 && data.messagesSent <= 10000
+        && data.gamesPlayed is int && data.gamesPlayed >= 0 && data.gamesPlayed <= 10000
+        && data.wishesShared is int && data.wishesShared >= 0 && data.wishesShared <= 10000
+        && data.matchesStarted is int && data.matchesStarted >= 0 && data.matchesStarted <= 10000
+        && data.unlockedAchievements is list && data.unlockedAchievements.size() <= 16
+        && (data.unlockedAchievements.size() == 0 || (data.unlockedAchievements[0] is string && data.unlockedAchievements[0].size() <= 40))
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['roomId', 'authorId', 'authorName', 'authorPhoto', 'text', 'visibility', 'createdAt'])
+        && data.keys().hasOnly(['roomId', 'authorId', 'authorName', 'authorPhoto', 'text', 'visibility', 'createdAt'])
+        && data.roomId in ['general', 'cozy-corner', 'midnight-music', 'global-toast']
+        && isValidId(data.authorId)
+        && data.authorId == request.auth.uid
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
+        && data.authorPhoto is string && data.authorPhoto.size() <= 500
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 600
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDirectChat(data) {
+      return data.keys().hasAll([
+          'participantIds', 'participantNames', 'participantPhotos',
+          'createdBy', 'lastMessageText', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'participantIds', 'participantNames', 'participantPhotos',
+          'createdBy', 'lastMessageText', 'createdAt', 'updatedAt'
+        ])
+        && data.participantIds is list && data.participantIds.size() == 2
+        && data.participantIds[0] is string && isValidId(data.participantIds[0])
+        && data.participantIds[1] is string && isValidId(data.participantIds[1])
+        && data.participantIds[0] != data.participantIds[1]
+        && request.auth.uid in data.participantIds
+        && data.participantNames is map && data.participantNames.size() <= 2
+        && data.participantPhotos is map && data.participantPhotos.size() <= 2
+        && isValidId(data.createdBy)
+        && data.lastMessageText is string && data.lastMessageText.size() <= 240
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDirectMessage(data, chatId) {
+      return data.keys().hasAll(['chatId', 'authorId', 'authorName', 'text', 'createdAt'])
+        && data.keys().hasOnly(['chatId', 'authorId', 'authorName', 'text', 'createdAt'])
+        && data.chatId == chatId
+        && data.chatId is string && data.chatId.size() <= 260
+        && isValidId(data.authorId)
+        && data.authorId == request.auth.uid
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 600
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWish(data) {
+      return data.keys().hasAll(['authorId', 'authorName', 'text', 'theme', 'visibility', 'createdAt'])
+        && data.keys().hasOnly(['authorId', 'authorName', 'text', 'theme', 'visibility', 'createdAt'])
+        && isValidId(data.authorId)
+        && data.authorId == request.auth.uid
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
+        && data.text is string && data.text.size() >= 2 && data.text.size() <= 280
+        && data.theme in ['hope', 'gratitude', 'adventure', 'connection', 'growth']
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidGameScore(data) {
+      return data.keys().hasAll([
+          'userId', 'displayName', 'gameId', 'score', 'accuracy', 'durationSec', 'visibility', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'displayName', 'gameId', 'score', 'accuracy', 'durationSec', 'visibility', 'createdAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && data.gameId in ['trivia', 'memory', 'scramble']
+        && data.score is int && data.score >= 0 && data.score <= 10000
+        && data.accuracy is int && data.accuracy >= 0 && data.accuracy <= 100
+        && data.durationSec is int && data.durationSec >= 0 && data.durationSec <= 3600
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    // 1. Public Profiles (no email/PII)
+    match /profiles/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (userId == request.auth.uid || existing().isPublic == true);
+      allow list: if isSignedIn() && existing().isPublic == true;
+      allow create: if isValidId(userId)
+        && isVerified()
+        && request.auth.uid == userId
+        && isValidPublicProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isValidPublicProfile(incoming())
+        && request.auth.uid == userId
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'photoURL', 'bio', 'city', 'mood',
+            'interests', 'socialLinks', 'isPublic', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'points', 'messagesSent', 'gamesPlayed', 'wishesShared',
+            'matchesStarted', 'unlockedAchievements', 'updatedAt'
+          ])
+        );
+      allow delete: if false;
+    }
+
+    // 2. Private Profiles (strict PII isolation)
+    match /privateProfiles/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerified()
+        && request.auth.uid == userId
+        && isValidPrivateProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isValidPrivateProfile(incoming())
+        && request.auth.uid == userId
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 3. Public Chat Messages
+    match /publicMessages/{messageId} {
+      allow get: if isValidId(messageId) && isSignedIn() && existing().visibility == 'public';
+      allow list: if isSignedIn() && existing().visibility == 'public';
+      allow create: if isValidId(messageId)
+        && isVerified()
+        && isValidChatMessage(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(messageId) && isVerified() && existing().authorId == request.auth.uid;
+    }
+
+    // 4. Direct 1-on-1 Chats
+    match /directChats/{chatId} {
+      allow get: if isValidId(chatId) && isSignedIn() && (resource == null || request.auth.uid in existing().participantIds);
+      allow list: if isSignedIn() && request.auth.uid in existing().participantIds;
+      allow create: if isValidId(chatId)
+        && isVerified()
+        && isValidDirectChat(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(chatId)
+        && isVerified()
+        && isValidDirectChat(incoming())
+        && request.auth.uid in existing().participantIds
+        && incoming().participantIds == existing().participantIds
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'lastMessageText', 'participantNames', 'participantPhotos', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // Master Gate on Direct Messages
+      match /messages/{messageId} {
+        function isParentParticipant() {
+          return exists(/databases/$(database)/documents/directChats/$(chatId))
+            && request.auth.uid in get(/databases/$(database)/documents/directChats/$(chatId)).data.participantIds;
+        }
+
+        allow get: if isValidId(chatId) && isValidId(messageId) && isSignedIn() && isParentParticipant();
+        allow list: if isSignedIn() && isParentParticipant();
+        allow create: if isValidId(chatId)
+          && isValidId(messageId)
+          && isVerified()
+          && isValidDirectMessage(incoming(), chatId)
+          && incoming().createdAt == request.time
+          && isParentParticipant();
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // 5. Community New Year Wishes
+    match /wishes/{wishId} {
+      allow get: if isValidId(wishId) && isSignedIn() && existing().visibility == 'public';
+      allow list: if isSignedIn() && existing().visibility == 'public';
+      allow create: if isValidId(wishId)
+        && isVerified()
+        && isValidWish(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(wishId) && isVerified() && existing().authorId == request.auth.uid;
+    }
+
+    // 6. Interactive Game Scores Leaderboard
+    match /gameScores/{scoreId} {
+      allow get: if isValidId(scoreId) && isSignedIn() && existing().visibility == 'public';
+      allow list: if isSignedIn() && existing().visibility == 'public';
+      allow create: if isValidId(scoreId)
+        && isVerified()
+        && isValidGameScore(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,353 @@
+{
+  "entities": {
+    "PublicProfile": {
+      "title": "Public Profile",
+      "description": "Publicly discoverable community profile with interests, social links, game counters, and unlocked achievements. Strictly excludes email or PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "mood": {
+          "type": "string",
+          "enum": ["ready-to-chat", "playing-games", "listening-music", "quiet-company", "midnight-toast"]
+        },
+        "interests": {
+          "type": "array",
+          "description": "Up to 8 selected interest identifiers."
+        },
+        "socialLinks": {
+          "type": "object",
+          "description": "Optional social URLs (instagram, telegram, x, discord, tiktok, linkedin, website)."
+        },
+        "points": {
+          "type": "integer"
+        },
+        "messagesSent": {
+          "type": "integer"
+        },
+        "gamesPlayed": {
+          "type": "integer"
+        },
+        "wishesShared": {
+          "type": "integer"
+        },
+        "matchesStarted": {
+          "type": "integer"
+        },
+        "unlockedAchievements": {
+          "type": "array",
+          "description": "Up to 16 achievement IDs."
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "photoURL",
+        "bio",
+        "city",
+        "mood",
+        "interests",
+        "socialLinks",
+        "points",
+        "messagesSent",
+        "gamesPlayed",
+        "wishesShared",
+        "matchesStarted",
+        "unlockedAchievements",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrivateProfile": {
+      "title": "Private Profile",
+      "description": "Owner-only PII record storing authenticated email address.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "description": "Message posted in a public New Year chat room.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "enum": ["general", "cozy-corner", "midnight-music", "global-toast"]
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "authorPhoto": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["roomId", "authorId", "authorName", "authorPhoto", "text", "visibility", "createdAt"]
+    },
+    "DirectChat": {
+      "title": "Direct Chat",
+      "description": "One-on-one conversation thread between two matched members.",
+      "type": "object",
+      "properties": {
+        "participantIds": {
+          "type": "array",
+          "description": "Exactly 2 sorted member UIDs."
+        },
+        "participantNames": {
+          "type": "object"
+        },
+        "participantPhotos": {
+          "type": "object"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lastMessageText": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "participantIds",
+        "participantNames",
+        "participantPhotos",
+        "createdBy",
+        "lastMessageText",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DirectMessage": {
+      "title": "Direct Message",
+      "description": "Private message within a 1-on-1 directChat thread.",
+      "type": "object",
+      "properties": {
+        "chatId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 260
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["chatId", "authorId", "authorName", "text", "createdAt"]
+    },
+    "Wish": {
+      "title": "New Year Wish",
+      "description": "Public New Year wish lantern note shared with the community.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "text": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 280
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["hope", "gratitude", "adventure", "connection", "growth"]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["authorId", "authorName", "text", "theme", "visibility", "createdAt"]
+    },
+    "GameScore": {
+      "title": "Game Score",
+      "description": "Recorded score for one of the interactive New Year games.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "gameId": {
+          "type": "string",
+          "enum": ["trivia", "memory", "scramble"]
+        },
+        "score": {
+          "type": "integer"
+        },
+        "accuracy": {
+          "type": "integer"
+        },
+        "durationSec": {
+          "type": "integer"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "gameId",
+        "score",
+        "accuracy",
+        "durationSec",
+        "visibility",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Publicly discoverable member profiles (strictly no email/PII)."
+    },
+    "/privateProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PrivateProfile" },
+      "description": "Owner-only private profile data holding email address."
+    },
+    "/publicMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Live public chat messages scoped by roomId and visibility."
+    },
+    "/directChats/{chatId}": {
+      "schema": { "$ref": "#/entities/DirectChat" },
+      "description": "1-on-1 direct chat metadata between two matched users."
+    },
+    "/directChats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/DirectMessage" },
+      "description": "Private 1-on-1 messages gated by parent directChat participants."
+    },
+    "/wishes/{wishId}": {
+      "schema": { "$ref": "#/entities/Wish" },
+      "description": "Community New Year wish lantern notes."
+    },
+    "/gameScores/{scoreId}": {
+      "schema": { "$ref": "#/entities/GameScore" },
+      "description": "Global leaderboard scores for interactive holiday games."
+    }
+  }
+}
